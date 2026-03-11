@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽签系统</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 首页 - 扫码入口 -->
+        <div id="page-home" class="page active">
+            <div class="container">
+                <h1>抽签系统</h1>
+                <div class="announcement-box">
+                    <h3>系统公告</h3>
+                    <div id="announcementContent" class="announcement-content"></div>
+                </div>
+                <div class="qr-container">
+                    <div id="qrcode"></div>
+                    <p>扫描二维码参与抽签</p>
+                </div>
+                <div class="admin-buttons">
+                    <button onclick="showPage('page-login')" class="btn btn-secondary">管理员登录</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 用户注册页面 -->
+        <div id="page-register" class="page">
+            <div class="container">
+                <h2>用户注册</h2>
+                <form id="registerForm" onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="userName">姓名</label>
+                        <input type="text" id="userName" required placeholder="请输入您的姓名">
+                    </div>
+                    <div class="form-group">
+                        <label for="userPhone">手机号</label>
+                        <div class="phone-verify">
+                            <input type="tel" id="userPhone" required placeholder="请输入手机号">
+                            <button type="button" id="sendCodeBtn" onclick="sendVerifyCode()" class="btn btn-secondary">获取验证码</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="verifyCode">验证码</label>
+                        <input type="text" id="verifyCode" required placeholder="请输入验证码">
+                    </div>
+                    <div class="form-group">
+                        <label for="userPartition">选择分区</label>
+                        <select id="userPartition" required>
+                            <option value="">请选择分区</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">提交审核</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 等待审核页面 -->
+        <div id="page-waiting" class="page">
+            <div class="container">
+                <div class="waiting-box">
+                    <div class="spinner"></div>
+                    <h2>等待审核</h2>
+                    <p id="waitingText">您的申请正在审核中，请耐心等待...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 抽签页面 -->
+        <div id="page-lottery" class="page">
+            <div class="container">
+                <div class="lottery-info">
+                    <h2>抽签系统</h2>
+                    <p id="lotteryStatus">抽签已关闭</p>
+                    <p id="lotteryRange">数字范围: 1-200</p>
+                    <p id="lotteryPartition">当前分区: 无</p>
+                </div>
+                <div class="lottery-box">
+                    <div id="lotteryNumber" class="lottery-number">?</div>
+                    <button id="drawBtn" onclick="drawLottery()" class="btn btn-primary" disabled>开始抽签</button>
+                </div>
+                <div id="lotteryResult" class="lottery-result"></div>
+            </div>
+        </div>
+
+        <!-- 管理员登录页面 -->
+        <div id="page-login" class="page">
+            <div class="container">
+                <h2>管理员登录</h2>
+                <form id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="loginUsername">用户名</label>
+                        <input type="text" id="loginUsername" required placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" required placeholder="请输入密码">
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                    <button type="button" onclick="showPage('page-home')" class="btn btn-secondary">返回首页</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 管理员仪表板 -->
+        <div id="page-admin" class="page">
+            <div class="container">
+                <div class="admin-header">
+                    <h2>管理员控制台</h2>
+                    <div class="admin-actions-right">
+                        <span id="adminInfo" class="admin-info"></span>
+                        <button onclick="showPage('page-change-password')" class="btn btn-secondary">修改密码</button>
+                        <button onclick="logout()" class="btn btn-secondary">退出登录</button>
+                    </div>
+                </div>
+                
+                <!-- 总管理员菜单 -->
+                <div id="superAdminMenu" class="admin-menu hidden">
+                    <h3>系统管理</h3>
+                    <div class="admin-actions">
+                        <button onclick="showPage('page-manage-admins')" class="btn btn-action">管理员管理</button>
+                        <button onclick="showPage('page-manage-partitions')" class="btn btn-action">分区管理</button>
+                        <button onclick="showPage('page-announcement')" class="btn btn-action">公告管理</button>
+                    </div>
+                </div>
+
+                <!-- 抽签控制 -->
+                <div class="admin-section">
+                    <h3>抽签控制</h3>
+                    <div class="lottery-control">
+                        <button id="toggleLotteryBtn" onclick="toggleLottery()" class="btn btn-action">
+                            开启抽签
+                        </button>
+                        <button onclick="showPage('page-settings')" class="btn btn-action">抽签设置</button>
+                        <button onclick="showPage('page-partition-lottery')" class="btn btn-action">分区抽签设置</button>
+                    </div>
+                </div>
+
+                <!-- 用户审核 -->
+                <div class="admin-section">
+                    <h3>用户审核</h3>
+                    <div id="pendingUsers"></div>
+                </div>
+
+                <!-- 抽签记录 -->
+                <div class="admin-section">
+                    <h3>抽签记录</h3>
+                    <div id="lotteryRecords"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 管理员管理页面 -->
+        <div id="page-manage-admins" class="page">
+            <div class="container">
+                <h2>管理员管理</h2>
+                <div class="admin-form">
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input type="text" id="newAdminUsername" placeholder="输入用户名">
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="password" id="newAdminPassword" placeholder="输入密码">
+                    </div>
+                    <div class="form-group">
+                        <label>角色</label>
+                        <select id="newAdminRole">
+                            <option value="sub_admin">子管理员</option>
+                            <option value="judge">裁判员</option>
+                        </select>
+                    </div>
+                    <button onclick="addAdmin()" class="btn btn-primary">添加管理员</button>
+                </div>
+                <div id="adminList" class="admin-list"></div>
+                <button onclick="showPage('page-admin')" class="btn btn-secondary">返回</button>
+            </div>
+        </div>
+
+        <!-- 分区管理页面 -->
+        <div id="page-manage-partitions" class="page">
+            <div class="container">
+                <h2>分区管理</h2>
+                <div class="admin-form">
+                    <div class="form-group">
+                        <label>分区名称</label>
+                        <input type="text" id="newPartitionName" placeholder="输入分区名称">
+                    </div>
+                    <button onclick="addPartition()" class="btn btn-primary">添加分区</button>
+                </div>
+                <div id="partitionList" class="partition-list"></div>
+                <button onclick="showPage('page-admin')" class="btn btn-secondary">返回</button>
+            </div>
+        </div>
+
+        <!-- 抽签设置页面 -->
+        <div id="page-settings" class="page">
+            <div class="container">
+                <h2>抽签设置</h2>
+                <form id="settingsForm" onsubmit="saveSettings(event)">
+                    <div class="form-group">
+                        <label for="minNumber">最小数字</label>
+                        <input type="number" id="minNumber" min="1" max="200" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="maxNumber">最大数字</label>
+                        <input type="number" id="maxNumber" min="1" max="200" value="200">
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存设置</button>
+                    <button type="button" onclick="showPage('page-admin')" class="btn btn-secondary">返回</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 分区抽签设置页面 -->
+        <div id="page-partition-lottery" class="page">
+            <div class="container">
+                <h2>分区抽签设置</h2>
+                <div id="partitionLotterySettings"></div>
+                <button onclick="showPage('page-admin')" class="btn btn-secondary">返回</button>
+            </div>
+        </div>
+
+        <!-- 修改密码页面 -->
+        <div id="page-change-password" class="page">
+            <div class="container">
+                <h2>修改密码</h2>
+                <form id="changePasswordForm" onsubmit="handleChangePassword(event)">
+                    <div class="form-group">
+                        <label for="oldPassword">原密码</label>
+                        <input type="password" id="oldPassword" required placeholder="请输入原密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">新密码</label>
+                        <input type="password" id="newPassword" required placeholder="请输入新密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">确认密码</label>
+                        <input type="password" id="confirmPassword" required placeholder="请再次输入新密码">
+                    </div>
+                    <button type="submit" class="btn btn-primary">确认修改</button>
+                    <button type="button" onclick="showPage('page-admin')" class="btn btn-secondary">返回</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 公告管理页面 -->
+        <div id="page-announcement" class="page">
+            <div class="container">
+                <h2>公告管理</h2>
+                <form id="announcementForm" onsubmit="saveAnnouncement(event)">
+                    <div class="form-group">
+                        <label for="announcementText">公告内容（最多2000字）</label>
+                        <textarea id="announcementText" rows="10" maxlength="2000" placeholder="请输入公告内容"></textarea>
+                        <div class="char-count"><span id="charCount">0</span>/2000</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存公告</button>
+                    <button type="button" onclick="clearAnnouncement()" class="btn btn-secondary">清空公告</button>
+                    <button type="button" onclick="showPage('page-admin')" class="btn btn-secondary">返回</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
